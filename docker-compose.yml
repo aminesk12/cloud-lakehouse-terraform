@@ -13,6 +13,11 @@ x-lake: &lake
 services:
   aws:
     image: motoserver/moto:5.2.7
+    entrypoint: [python, /local/aws.py, -H, 0.0.0.0]
+    volumes: ["./local:/local:ro"]
+    networks:
+      default:
+        aliases: [123456789012.aws]   # some S3 calls put the account id in the host name
     ports: ["127.0.0.1:5000:5000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/moto-api/')"]

@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.11", cache: pip}
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with: {distribution: temurin, java-version: "17"}
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -v
@@ -64,6 +66,8 @@ jobs:
           docker compose exec -T airflow airflow dags test velib_transform 2026-12-25T10:00:00+00:00 | tee dag.log | grep -E 'silver:|gold:|DagRun Finished'
           grep -q 'state=success' dag.log
           docker compose run --rm lake -m lakehouse.report
+      - name: Print the provider lock file
+        run: docker compose run --rm --entrypoint sh infra -c 'terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=windows_amd64 -platform=darwin_arm64 >/dev/null && cat .terraform.lock.hcl'
       - name: The live feed still has the expected shape
         continue-on-error: true   # the provider may be down or refuse GitHub's servers
         run: |
