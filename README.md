@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/aminesk12/cloud-lakehouse-terraform/actions/workflows/ci.yml/badge.svg)](https://github.com/aminesk12/cloud-lakehouse-terraform/actions/workflows/ci.yml)
 
-How often is a Paris bike station empty when you need it? This platform records the live state of about 1,400 Vélib' stations and answers per station and per hour. Everything, from the storage to the permissions, is defined in Terraform.
+How often is a Paris bike station empty when you need it? This platform records the live state of about 1,500 Vélib' stations and answers per station and per hour. Everything, from the storage to the permissions, is defined in Terraform.
 
 **Stack:** Terraform · AWS (S3, Glue, EMR Serverless, Athena, IAM) · Apache Iceberg · PySpark · Airflow · GitHub Actions
 
