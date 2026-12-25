@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose up -d --build   # the command from the README
-      - name: Applying the infrastructure twice changes nothing
+      - name: The infrastructure settles (a new plan is empty)
         run: docker compose run --rm infra check
       - name: Pipeline and quality gate
         run: docker compose run --rm lake -m lakehouse.demo

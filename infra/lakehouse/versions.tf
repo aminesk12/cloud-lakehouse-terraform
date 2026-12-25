@@ -17,8 +17,7 @@ provider "aws" {
   region            = var.region
   s3_use_path_style = var.env == "local" # needed by the simulator
   default_tags {
-    # The simulator does not remember every tag, which would look like a change on each plan
-    tags = var.env == "local" ? {} : {
+    tags = {
       project    = "velib-lakehouse"
       env        = var.env
       managed_by = "terraform"
