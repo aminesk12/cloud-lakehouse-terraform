@@ -30,8 +30,9 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   }
 }
 
+# Not on the simulator: it only speaks plain HTTP, so this rule would rightly block it
 resource "aws_s3_bucket_policy" "tls_only" {
-  for_each = aws_s3_bucket.this
+  for_each = { for k, b in aws_s3_bucket.this : k => b if var.env != "local" }
   bucket   = each.value.id
   policy = jsonencode({
     Version = "2012-10-17"
