@@ -1,0 +1,59 @@
+x-lake: &lake
+  image: velib-lakehouse
+  environment: &env
+    LAKE_ENV: local
+    LAKE_BUCKET: velib-lakehouse-local-123456789012-lake
+    # Everything that talks to AWS goes to the simulator instead. No real account is used.
+    AWS_ENDPOINT_URL: http://aws:5000
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_REGION: eu-west-3
+    AWS_DEFAULT_REGION: eu-west-3
+
+services:
+  aws:
+    image: motoserver/moto:5.2.7
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 5s
+      retries: 20
+
+  infra:
+    # The same Terraform as for real AWS, applied to the simulator
+    image: hashicorp/terraform:1.17.3
+    environment: *env
+    entrypoint: [sh, /local/apply.sh]
+    working_dir: /work
+    volumes:
+      - ./infra/lakehouse:/src:ro
+      - ./local:/local:ro
+      - terraform:/work
+    depends_on:
+      aws: {condition: service_healthy}
+
+  airflow:
+    <<: *lake
+    build: .
+    command: standalone
+    environment:
+      <<: *env
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # No login: acceptable only because the port is bound to localhost
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on:
+      infra: {condition: service_completed_successfully}
+
+  # docker compose run --rm lake -m lakehouse.demo
+  lake:
+    <<: *lake
+    pull_policy: never
+    profiles: [tools]
+    entrypoint: [/opt/lake/.venv/bin/python]
+    depends_on:
+      infra: {condition: service_completed_successfully}
+
+volumes:
+  terraform:

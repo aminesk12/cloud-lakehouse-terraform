@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py39"   # the Spark jobs run on EMR's Python 3.9
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+ignore = ["UP017"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
