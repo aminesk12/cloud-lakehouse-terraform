@@ -1,0 +1,5 @@
+boto3==1.45.8
+pyarrow==27.0.0
+pyiceberg[glue,pyiceberg-core]==0.12.0
+pyspark==3.5.8          # same as EMR 7.14
+requests==2.34.2

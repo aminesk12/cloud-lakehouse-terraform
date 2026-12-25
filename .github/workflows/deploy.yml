@@ -1,0 +1,40 @@
+name: Deploy to AWS
+on:
+  workflow_call:
+    inputs:
+      environment: {type: string, required: true}
+
+permissions:
+  contents: read
+  id-token: write   # proves to AWS which repository and environment this is: no stored key
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-3
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with: {terraform_version: 1.17.3, terraform_wrapper: false}
+      - name: Infrastructure
+        working-directory: infra/lakehouse
+        run: |
+          terraform init -input=false -backend-config="bucket=$STATE_BUCKET" \
+            -backend-config="key=$ENVIRONMENT/lakehouse.tfstate" -backend-config="region=eu-west-3"
+          terraform plan -input=false -var-file="envs/$ENVIRONMENT.tfvars" -out=release.tfplan
+          terraform apply -input=false release.tfplan
+          echo "ARTIFACTS=$(terraform output -raw artifacts_bucket)" >> "$GITHUB_ENV"
+      - name: Spark code, under its commit id so that releases never overwrite each other
+        run: |
+          zip -qr lakehouse.zip lakehouse -x '*__pycache__*'
+          for f in lakehouse.zip main.py; do aws s3 cp --only-show-errors "$f" "s3://$ARTIFACTS/$GITHUB_SHA/$f"; done
+          echo "Deployed. Point Airflow at it with CODE_VERSION=$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
